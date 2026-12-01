@@ -8,6 +8,7 @@ import NewsFeed from './components/NewsFeed';
 import TrendingPanel from './components/TrendingPanel';
 import AnalyticsPanel from './components/AnalyticsPanel';
 import StreamPanel from './components/StreamPanel';
+import MlPanel from './components/MlPanel';
 import './styles.css';
 
 export default function App() {
@@ -62,6 +63,7 @@ export default function App() {
         <div style={styles.analyticsView}>
           <AnalyticsPanel />
           {source === 'kafka' && <StreamPanel />}
+          <MlPanel onSelectSymbol={(symbol) => { setSelectedSymbol(symbol); setActiveTab('dashboard'); }} />
         </div>
       )}
 

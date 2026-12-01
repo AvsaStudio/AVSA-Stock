@@ -12,6 +12,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid #f0a500; outline-offs
 .stream-panel { padding: 16px; margin-top: 12px; background: #0d1117; border: 1px solid #1e2a3a; border-radius: 4px; font-size: 12px; }
 .stream-panel h2 { font-size: 12px; color: #f0a500; margin-bottom: 12px; }
 .stream-panel p { margin: 8px 0; }
+.ml-panel h3 { font-size: 11px; letter-spacing: 1px; color: #8b9ab4; margin: 16px 0 6px; }
+.ml-panel code { color: #f0a500; }
+.ml-muted { color: #6c7a8d; }
+.ml-try label { display: block; color: #8b9ab4; margin: 10px 0 4px; }
+.ml-try div { display: flex; gap: 8px; }
+.ml-try input { flex: 1; min-width: 0; background: #0a0e1a; border: 1px solid #2d3748; color: inherit; padding: 6px 8px; font-family: inherit; }
+.ml-try button, .ml-panel .ml-try button { margin-left: 0; }
+.ml-table-wrap { overflow-x: auto; }
+.ml-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ml-table th, .ml-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #1e2a3a; white-space: nowrap; }
+.ml-table thead th { color: #6c7a8d; font-weight: 600; }
+.ml-table tr.ml-flagged { background: rgba(240, 165, 0, 0.08); }
+.ml-table tr.ml-flagged th .symbol-button { color: #f0a500; }
+.ml-table .symbol-button { color: inherit; }
 @media (max-width: 1150px) {
   .dashboard-grid { grid-template-columns: minmax(320px, 1fr) minmax(0, 1fr); }
   .dashboard-grid > div:last-child { grid-column: 1 / -1; }

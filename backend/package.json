@@ -12,7 +12,8 @@
     "kafka:producer": "node kafka/producer.js",
     "kafka:consumer": "node kafka/consumer.js",
     "test": "node --test",
-    "check:provider": "node scripts/check-provider.js"
+    "check:provider": "node scripts/check-provider.js",
+    "export:history": "node scripts/export-history.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.450.0",

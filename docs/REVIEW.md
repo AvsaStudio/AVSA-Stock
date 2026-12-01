@@ -1,6 +1,26 @@
 # AVSA Stock verification and remaining setup
 
-Updated September 27, 2026.
+Updated December 1, 2026.
+
+## December 1, 2026 update
+
+- **Live site finding:** the Netlify deploy at avsastock.netlify.app serves the same bundle as the local `frontend/build` (`main.c44672a3.js`), and that bundle calls `http://localhost:4000`. Visitors therefore see no market data. The fix is in README "Deployment structure": deploy the API, set `REACT_APP_API_URL`, redeploy. A `prebuild` check now stops hosted builds without an `https://` API URL.
+- **Machine learning added:**
+  - Headline sentiment: scikit-learn training script with JSON export and a JavaScript scorer. The backend test checks the JavaScript probabilities against scikit-learn's to 1e-5.
+  - Robust z-score anomaly detection: API route and dashboard panel.
+  - Python evaluation of the anomaly detector against an Isolation Forest, using injected anomalies.
+  - The demo generator emits rare price/volume shocks.
+- **Checks run:**
+  - 13 backend tests (`npm --prefix backend test`).
+  - 4 frontend tests.
+  - Production build into a temporary folder; `frontend/build` was left unchanged.
+  - 3 Python tests (scikit-learn 1.9, Python 3.13).
+  - Manual demo-mode API run: `/api/ml/status`, `/api/ml/anomalies` and `/api/ml/sentiment` with the fixture model.
+- **Not yet done:**
+  - No production sentiment model is committed. Training needs the Financial PhraseBank (or other labeled data) downloaded to `ml/data/`; see [ml/README.md](../ml/README.md).
+  - The anomaly evaluation has run on synthetic data only. Real-data runs need Alpaca keys and `npm --prefix backend run export:history`.
+  - The ML panel has not been checked in a browser at mobile width.
+
 
 ## Implemented
 
@@ -29,7 +49,7 @@ Updated September 27, 2026.
 - **Live Alpaca connection:** create the account and enter keys locally; follow [Market data setup](MARKET_DATA_SETUP.md). No keys were printed or committed.
 - **Full container integration:** Docker CLI exists but its daemon is unavailable here. Airflow/Spark images, scheduled runs, real Redis/Cassandra reconnect behavior and container restart recovery have not been executed. Syntax/configuration checks do not prove these runtime integrations.
 - **Dependency audit:** external npm audit was not run because network approval was declined. No vulnerability-free claim is made. Existing container/dependency versions still need a security/update review before public production use.
-- **Deployment:** no deployment was performed. Real-data mode is separate from the simulated Kafka pipeline. Public redistribution requires provider permissions appropriate to the intended use.
+- **Deployment:** the frontend is published on Netlify (see the update above); no backend deployment was performed or verified. Real-data mode is separate from the simulated Kafka pipeline. Public redistribution requires provider permissions appropriate to the intended use.
 
 ## Reproduce checks
 

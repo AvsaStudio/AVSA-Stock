@@ -45,7 +45,7 @@ test('REST and WebSocket work on one server without infrastructure', { timeout: 
   assert.equal((await get('/health')).status, 'ok');
   assert.equal((await get('/api/stocks/latest')).source, 'demo');
   assert.equal((await get('/api/stocks/latest')).source, 'demo');
-  for (const route of ['/api/stocks/trending', '/api/stocks/AAPL', '/api/stocks/AAPL/history', '/api/news', '/api/news/AAPL', '/api/analytics/summary', '/api/analytics/sentiment', '/api/analytics/daily', '/api/analytics/stream', '/api/snapshot']) {
+  for (const route of ['/api/stocks/trending', '/api/stocks/AAPL', '/api/stocks/AAPL/history', '/api/news', '/api/news/AAPL', '/api/analytics/summary', '/api/analytics/sentiment', '/api/analytics/daily', '/api/analytics/stream', '/api/ml/status', '/api/ml/anomalies', '/api/snapshot']) {
     assert.equal((await get(route)).success, true, route);
   }
   for (const limit of ['-1', '0', 'abc', '1.5']) await get(`/api/stocks/AAPL/history?limit=${limit}`, 400);

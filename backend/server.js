@@ -13,6 +13,7 @@ app.use(express.json());
 app.use('/api/stocks', require('./routes/stocks'));
 app.use('/api/news', require('./routes/news'));
 app.use('/api/analytics', require('./routes/analytics'));
+app.use('/api/ml', require('./routes/ml'));
 app.get('/api/snapshot', async (_req, res, next) => {
   try { res.json({ success: true, data: await market.snapshot() }); } catch (err) { next(err); }
 });

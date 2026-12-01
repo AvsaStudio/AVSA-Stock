@@ -54,10 +54,17 @@ SYMBOLS.forEach((s) => {
   priceHistory[s] = [];
 });
 
+// About 1 in 200 ticks per symbol is a "news shock": a 1.5-3% jump on heavy volume.
+// Real markets have these fat-tailed moves; they give the anomaly detector something to find.
+const SHOCK_PROBABILITY = 0.005;
+
 function generatePriceMove(symbol) {
   const base = currentPrices[symbol];
   const volatility = base * 0.005; // 0.5% max move per tick
-  const move = (Math.random() - 0.49) * volatility * 2; // slight upward bias
+  const shock = Math.random() < SHOCK_PROBABILITY;
+  const move = shock
+    ? (Math.random() < 0.5 ? -1 : 1) * base * (0.015 + Math.random() * 0.015)
+    : (Math.random() - 0.49) * volatility * 2; // slight upward bias
   const newPrice = Math.max(base + move, 1);
   const rounded = parseFloat(newPrice.toFixed(2));
   const change = rounded - base;
@@ -71,7 +78,7 @@ function generatePriceMove(symbol) {
     price: rounded,
     change: parseFloat(change.toFixed(2)),
     changePct: parseFloat(changePct.toFixed(2)),
-    volume: Math.floor(Math.random() * 5000000) + 500000,
+    volume: shock ? Math.floor(Math.random() * 15000000) + 15000000 : Math.floor(Math.random() * 5000000) + 500000,
     timestamp: new Date().toISOString(),
   };
 

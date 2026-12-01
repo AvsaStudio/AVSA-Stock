@@ -44,6 +44,7 @@ function NewsItem({ item }) {
         <span style={{ ...styles.sentiment, color: sentimentColor }}>
           {sentimentIcon} {item.sentiment}
         </span>
+        {item.scoredBy === 'model' && <span style={styles.modelBadge} title="Scored by the trained sentiment model">ML</span>}
         <span style={styles.source}>{item.source}</span>
         <span style={styles.time}>{timeStr}</span>
       </div>
@@ -105,6 +106,7 @@ const styles = {
     borderRadius: 2,
   },
   sentiment: { fontSize: 10, fontWeight: 600, letterSpacing: 1 },
+  modelBadge: { fontSize: 8, fontWeight: 700, letterSpacing: 1, color: '#f0a500', border: '1px solid #f0a50066', borderRadius: 2, padding: '0 3px' },
   source: { fontSize: 10, color: '#4a5568', marginLeft: 'auto' },
   time: { fontSize: 10, color: '#4a5568', fontFamily: 'monospace' },
   headline: { fontSize: 12, color: '#c9d6e3', lineHeight: 1.5, marginBottom: 6 },

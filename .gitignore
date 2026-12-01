@@ -10,3 +10,11 @@ yarn-error.log*
 
 frontend/build/
 coverage/
+
+# Python / ML
+__pycache__/
+*.pyc
+ml/.venv/
+# Raw datasets and exports (PhraseBank is CC BY-NC-SA); trained models in backend/models/ are committed
+ml/data/
+ml/anomaly/report.json

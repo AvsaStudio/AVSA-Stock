@@ -6,7 +6,7 @@ AVSA Stock is a stock dashboard and data-engineering project. It combines a Reac
 
 The dashboard displays stock prices, recent price history, headlines, trending symbols, and analytics. The project demonstrates how an application can serve current data quickly while using separate services for historical storage, stream processing, and scheduled reports. It does not place trades.
 
-**Current status:** the local demo, automated application tests, and frontend build have passed verification. The Alpaca adapter needs account credentials for a live connection test. The complete Docker pipeline has configuration and syntax checks, but has not been run end to end in this workspace. See [verification details](docs/REVIEW.md).
+**Current status:** the local demo, automated application tests, and frontend build have passed verification. **The published Netlify frontend was built without `REACT_APP_API_URL`, so it points visitors' browsers at `localhost:4000` and shows no data until a backend is deployed and the site is rebuilt.** See [Deployment structure](#deployment-structure). The Alpaca adapter needs account credentials for a live connection test. The complete Docker pipeline has configuration and syntax checks, but has not been run end to end in this workspace. See [verification details](docs/REVIEW.md).
 
 ## Contents
 
@@ -26,6 +26,7 @@ The dashboard displays stock prices, recent price history, headlines, trending s
 - [Testing and verification](#testing-and-verification)
 - [Deployment structure](#deployment-structure)
 - [Troubleshooting](#troubleshooting)
+- [Machine learning](#machine-learning)
 - [Current boundaries](#current-boundaries)
 
 ## Features
@@ -39,6 +40,8 @@ The dashboard displays stock prices, recent price history, headlines, trending s
 - **Connection recovery:** WebSocket updates with REST polling when the socket disconnects.
 - **Responsive interface:** columns stack on smaller screens; the equities table scrolls inside its container.
 - **Pipeline analytics:** in Kafka mode, an additional panel displays finalized Spark moving averages and price alerts.
+
+- **Machine learning:** a headline-sentiment model (TF-IDF + logistic regression, trained in Python with scikit-learn and served from Node) and robust z-score detection of unusual price and volume moves. See [ml/README.md](ml/README.md).
 
 The configured symbols are `AAPL`, `TSLA`, `MSFT`, `GOOGL`, `AMZN`, `META`, `NVDA`, `JPM`, `GS`, and `BAC`.
 
@@ -58,7 +61,8 @@ The configured symbols are `AAPL`, `TSLA`, `MSFT`, `GOOGL`, `AMZN`, `META`, `NVD
 | Workflow metadata | PostgreSQL | Airflow's internal database; not the stock-history store |
 | Object storage | MinIO, S3 APIs | Archive snapshots and daily report JSON |
 | Local infrastructure | Docker Compose | Define service containers, networks, and volumes |
-| Tests | Node test runner, Jest via React Scripts | Backend and frontend regression checks |
+| Machine learning | Python, scikit-learn, NumPy | Train/evaluate the sentiment model; compare anomaly detectors |
+| Tests | Node test runner, Jest via React Scripts, Python unittest | Backend, frontend and ML regression checks |
 | Hosting configuration | Render blueprint | Separate API and static frontend services |
 
 The web backend is Express. Python is used in Spark and Airflow; this repository does not currently implement a FastAPI backend.
@@ -265,11 +269,15 @@ avsa-stock/
 │   ├── server.js                     # One HTTP server, routes, WebSocket lifecycle
 │   ├── dataGenerator.js              # Simulated ticks, headlines, retained history
 │   ├── lib/
-│   │   └── analytics.js              # Summary and sentiment calculations
+│   │   ├── analytics.js              # Summary and sentiment calculations
+│   │   ├── sentimentModel.js         # Score headlines with the exported scikit-learn model
+│   │   └── anomaly.js                # Robust z-score price/volume anomaly detection
+│   ├── models/                       # sentiment-model.json after training (optional)
 │   ├── routes/
 │   │   ├── stocks.js                 # Stock reads and history validation
 │   │   ├── news.js                   # News reads and symbol filtering
-│   │   └── analytics.js              # Summary, sentiment, reports, Spark results
+│   │   ├── analytics.js              # Summary, sentiment, reports, Spark results
+│   │   └── ml.js                     # Model status, anomalies, try-a-headline scoring
 │   ├── services/
 │   │   ├── marketService.js          # Shared data-source selection
 │   │   ├── alpacaService.js          # Provider requests, cache, response mapping
@@ -280,15 +288,20 @@ avsa-stock/
 │   │   ├── producer.js               # Publish simulated tick/news events
 │   │   └── consumer.js               # Persist events and update current state
 │   ├── scripts/
-│   │   └── check-provider.js         # Verify Alpaca without printing credentials
+│   │   ├── check-provider.js         # Verify Alpaca without printing credentials
+│   │   └── export-history.js         # Price history to CSV for the ML scripts
 │   └── test/
 │       ├── smoke.test.js             # HTTP, WebSocket, validation checks
-│       └── market.test.js            # Data-mode and provider fixture tests
+│       ├── market.test.js            # Data-mode and provider fixture tests
+│       ├── ml.test.js                # Sentiment parity with scikit-learn, anomaly rules
+│       └── fixtures/                 # Small model trained on the sample headlines
 │
 ├── frontend/
 │   ├── .env.example                  # Public API URL; never provider secrets
 │   ├── package.json
 │   ├── package-lock.json
+│   ├── scripts/
+│   │   └── check-api-url.js          # Stops hosted builds that would point at localhost
 │   ├── public/
 │   │   └── index.html                # Browser document and page title
 │   └── src/
@@ -310,7 +323,9 @@ avsa-stock/
 │           ├── NewsFeed.js           # Headlines and available sentiment scores
 │           ├── TrendingPanel.js      # Volume ranking and demo sentiment
 │           ├── AnalyticsPanel.js     # Scoped report and change chart
-│           └── StreamPanel.js        # Kafka-mode averages and alerts
+│           ├── StreamPanel.js        # Kafka-mode averages and alerts
+│           ├── MlPanel.js            # Model status, try-a-headline, unusual moves
+│           └── MlPanel.test.js       # ML panel rendering and scoring
 │
 ├── docker/
 │   └── docker-compose.yml            # Infrastructure, dependencies, ports, volumes
@@ -323,6 +338,16 @@ avsa-stock/
 │   ├── Dockerfile                    # Java/Python/Spark runtime image
 │   ├── requirements.txt
 │   └── streaming_processor.py        # Windowed calculations and checkpoint setup
+├── ml/
+│   ├── README.md                     # ML workflow, datasets, results, next steps
+│   ├── requirements.txt
+│   ├── sentiment/
+│   │   ├── train.py                  # TF-IDF + logistic regression; exports JSON
+│   │   └── sample_headlines.csv      # 42-row sample for tests only
+│   ├── anomaly/
+│   │   └── evaluate.py               # Robust z-score vs Isolation Forest
+│   └── tests/
+│       └── test_ml.py                # Python checks, shared values with ml.test.js
 └── docs/
     ├── MARKET_DATA_SETUP.md          # Provider account and activation steps
     └── REVIEW.md                     # Completed checks and remaining verification
@@ -416,7 +441,7 @@ Cassandra's primary key is `((symbol, bucket), ts)`. The pair `(symbol, bucket)`
 - Demo and Kafka price changes describe movement between generated ticks. Alpaca price changes compare the latest price with the provider's previous daily close.
 - Simulated volume is generated per tick; Alpaca volume comes from its daily bar. These are different measures and should not be treated as interchangeable market-wide figures.
 - Header market direction is based on gainers versus losers. News sentiment is a separate calculation from article scores.
-- Demo article scores are generated. Alpaca headlines are marked unrated, and the live sentiment panel is not populated with invented scores.
+- Without a trained model, demo article scores are generated, Alpaca headlines are marked unrated, and the live sentiment panel is not populated with invented scores. With `backend/models/sentiment-model.json` present, every headline is scored by the model and marked `scoredBy: "model"` (an **ML** badge in the news feed).
 - `scope: recent` means a bounded retained-history window; `latest-session` means provider daily bars; `stored-day` means the ticks stored by the pipeline for that day.
 
 ## API reference
@@ -437,6 +462,9 @@ All listed HTTP endpoints use `GET`. Most successful responses wrap their result
 | `/api/analytics/sentiment` | Simulated article sentiment, or unavailable for Alpaca mode |
 | `/api/analytics/daily` | Report with explicit scope and date |
 | `/api/analytics/stream` | Finalized averages, activity, alerts, and availability |
+| `/api/ml/status` | Whether a sentiment model is loaded, its training metrics, and anomaly settings |
+| `/api/ml/anomalies` | Robust z-scores and flagged moves for each symbol's recent history |
+| `/api/ml/sentiment?text=...` | Score one headline (1-500 characters); `503` until a model is trained |
 | `/ws` | WebSocket endpoint: `snapshot` and `feed_error` messages |
 
 Examples, with the backend running:
@@ -467,6 +495,7 @@ Use [backend/.env.example](backend/.env.example) and [frontend/.env.example](fro
 | `REACT_APP_API_URL` | Frontend | Public backend origin; defaults to `http://localhost:4000` |
 | `REACT_APP_WS_URL` | Frontend | Optional socket URL; otherwise derived from the API origin |
 | `SERVE_FRONTEND` | Backend | Set to `true` to serve the built frontend from Express |
+| `SENTIMENT_MODEL_PATH` | Backend | Optional model file; defaults to `backend/models/sentiment-model.json` |
 
 Frontend environment variables are included in the compiled browser bundle. Provider credentials must never use a `REACT_APP_` prefix. Changing a frontend URL in a hosted build requires rebuilding the frontend.
 
@@ -533,13 +562,26 @@ npm --prefix backend run check:provider
 | --- | --- |
 | [smoke.test.js](backend/test/smoke.test.js) | REST routes, bad limits, unknown symbols, WebSocket snapshots, report consistency |
 | [market.test.js](backend/test/market.test.js) | Shared demo ticks, pipeline data ownership, unavailable/stale feeds, Alpaca caching and failures |
+| [ml.test.js](backend/test/ml.test.js) | JavaScript sentiment probabilities match scikit-learn; model scoring in each mode; anomaly flags |
 | [useWebSocket.test.js](frontend/src/hooks/useWebSocket.test.js) | Snapshot replacement, feed errors, polling, reconnection, cleanup on unmount |
+| [MlPanel.test.js](frontend/src/components/MlPanel.test.js) | Untrained/trained model states, headline scoring form, flagged rows |
+| [test_ml.py](ml/tests/test_ml.py) | Training export, anomaly evaluation, robust z-score values shared with JavaScript |
 
-The last verification recorded seven backend tests and two frontend tests passing, a successful production build, and browser checks for navigation and mobile overflow. Provider tests use fixtures, and pipeline service behavior is tested with substitutes; these checks do not establish a working live Alpaca account or a running Docker stack. See [REVIEW.md](docs/REVIEW.md) for the verification boundaries.
+ML checks run with `python -m unittest discover ml/tests` after the setup in [ml/README.md](ml/README.md).
+
+The last verification (December 1, 2026) recorded thirteen backend tests, four frontend tests and three Python tests passing, a successful production build, and browser checks for navigation and mobile overflow. Provider tests use fixtures, and pipeline service behavior is tested with substitutes; these checks do not establish a working live Alpaca account or a running Docker stack. See [REVIEW.md](docs/REVIEW.md) for the verification boundaries.
 
 ## Deployment structure
 
-[render.yaml](render.yaml) describes two services:
+The public frontend is published on **Netlify** ([netlify.toml](netlify.toml), [avsastock.netlify.app](https://avsastock.netlify.app/)). Netlify only hosts static files, so the Express API must run somewhere else, such as Render. The current Netlify build has no `REACT_APP_API_URL` and therefore calls `http://localhost:4000`, which is the visitor's own computer. To make the public site work:
+
+1. Deploy the backend, for example the `avsa-stock-api` service in [render.yaml](render.yaml). Check `https://<api-host>/health`.
+2. In Netlify → Site configuration → Environment variables, set `REACT_APP_API_URL=https://<api-host>`.
+3. Trigger a new Netlify deploy.
+
+`npm run build` now runs [check-api-url.js](frontend/scripts/check-api-url.js) first. On Netlify or Render it fails the build when `REACT_APP_API_URL` is missing or not an `https://` address, so a broken site is not published again. Netlify keeps serving the previous deploy when a build fails.
+
+[render.yaml](render.yaml) can also host both parts on Render:
 
 ```text
 Render static frontend                 Render Node API
@@ -549,7 +591,7 @@ Render static frontend                 Render Node API
 
 Set `REACT_APP_API_URL` to the deployed HTTPS API origin and rebuild the frontend. The socket URL derives from the same origin unless explicitly overridden. Set data-mode credentials in the backend service's environment.
 
-The Render blueprint does not provision Kafka, Redis, Cassandra, Spark, Airflow, or MinIO. Using pipeline mode in a hosted environment requires separately provisioned services and network configuration. No deployment has been performed as part of the recorded verification.
+The Render blueprint does not provision Kafka, Redis, Cassandra, Spark, Airflow, or MinIO. Using pipeline mode in a hosted environment requires separately provisioned services and network configuration. Hosting the backend has not been performed or verified as part of the recorded checks.
 
 For a local production-build preview:
 
@@ -574,6 +616,17 @@ Visit **http://localhost:4000**. This serves the compiled frontend from the API 
 | Prices look old in Alpaca mode | Inspect the latest trade timestamp; closed markets or sparse IEX trades can leave older observations. |
 | Airflow report task fails | Confirm there are stored ticks for the report date and that its storage services are reachable. No-data failures are intentional. |
 | Docker commands cannot connect | Start a working Docker daemon before using infrastructure modes. |
+
+## Machine learning
+
+Models are trained in Python and served by the existing Node API. The deployment needs no Python service, and the API works with or without a trained model.
+
+| Feature | Training / evaluation | Serving | Dashboard |
+| --- | --- | --- | --- |
+| Headline sentiment | [train.py](ml/sentiment/train.py): TF-IDF + logistic regression with held-out macro-F1, majority-class baseline and cross-validation | [sentimentModel.js](backend/lib/sentimentModel.js) reads the exported weights | News feed labels with an **ML** badge, sentiment panel, try-a-headline box |
+| Unusual moves | [evaluate.py](ml/anomaly/evaluate.py): injected anomalies, robust z-score vs Isolation Forest | [anomaly.js](backend/lib/anomaly.js) | Analytics tab → Unusual moves table |
+
+The demo generator now produces a rare "news shock" (about 1 in 200 ticks per symbol: a 1.5-3% move on heavy volume) so there are real events to detect; the Kafka producer uses the same generator. Setup, datasets, sample results and next experiments are in [ml/README.md](ml/README.md).
 
 ## Current boundaries
 
