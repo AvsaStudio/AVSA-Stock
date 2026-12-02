@@ -18,3 +18,4 @@ ml/.venv/
 # Raw datasets and exports (PhraseBank is CC BY-NC-SA); trained models in backend/models/ are committed
 ml/data/
 ml/anomaly/report.json
+ml/reports/*.html

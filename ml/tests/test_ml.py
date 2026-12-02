@@ -8,8 +8,9 @@ from pathlib import Path
 import numpy as np
 
 ML = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ML / "anomaly"), str(ML / "sentiment")]
+sys.path[:0] = [str(ML / "anomaly"), str(ML / "sentiment"), str(ML / "reports")]
 import evaluate  # noqa: E402
+import make_report  # noqa: E402
 import train  # noqa: E402
 
 
@@ -39,6 +40,30 @@ class SentimentTrainingTest(unittest.TestCase):
         self.assertEqual(model["classes"], list(train.LABELS))
         self.assertEqual(len(model["coef"][0]), len(model["terms"]))
         self.assertIn("macroF1", model["metrics"])
+
+
+class ReportTest(unittest.TestCase):
+    def test_report_data(self):
+        fixture = ML.parent / "backend" / "test" / "fixtures" / "sentiment-model.fixture.json"
+        model = make_report.load_models([fixture])[0]
+        terms, weights = make_report.top_terms(model, "positive", k=5)
+        self.assertEqual(len(terms), 5)
+        self.assertEqual(weights, sorted(weights, reverse=True))
+        data = make_report.anomaly_data(seed=1)
+        self.assertEqual(len(data["x"]), len(data["y"]))
+
+    def test_html_report(self):
+        try:
+            import plotly  # noqa: F401
+        except ImportError:
+            self.skipTest("plotly not installed")
+        fixture = ML.parent / "backend" / "test" / "fixtures" / "sentiment-model.fixture.json"
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "report.html"
+            make_report.main(["--models", str(fixture), "--out", str(out)])
+            html = out.read_text()
+        self.assertIn("Anomaly detection trade-off", html)
+        self.assertIn("plotly", html.lower())
 
 
 if __name__ == "__main__":

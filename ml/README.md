@@ -55,6 +55,22 @@ curl 'http://localhost:4000/api/ml/sentiment?text=Shares%20fall%20after%20guidan
 - Fine-tune FinBERT as a transformer comparison. It would need a Python inference service, or ONNX in Node.
 - Error analysis: print the held-out sentences the model gets most confidently wrong.
 
+## Interactive report (Plotly)
+
+```bash
+python ml/reports/make_report.py
+open ml/reports/ml-report.html
+```
+
+One HTML page with five interactive charts:
+1. Model comparison against the baseline.
+2. Confusion matrices.
+3. The words each sentiment class relies on.
+4. Precision-recall curves for the anomaly detectors.
+5. A return-vs-volume scatter showing what the anomaly detector catches and misses.
+
+It includes the live model plus any `ml/data/model-*.json` you trained with `--out`. Add `--csv ml/data/history.csv` to use real prices, or `--offline` to embed Plotly so it opens without internet. The generated HTML is git-ignored.
+
 ## 2. Evaluate the anomaly detector
 
 Real price data has no anomaly labels, so `evaluate.py` injects known price jumps and volume spikes, then measures how many each detector finds.
