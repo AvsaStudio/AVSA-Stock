@@ -13,6 +13,10 @@ export default function MlPanel({ onSelectSymbol }) {
   return (
     <section className="stream-panel ml-panel" aria-label="Machine learning">
       <h2>MACHINE LEARNING</h2>
+      <p className="ml-muted">
+        <a className="ml-report-link" href={`${process.env.PUBLIC_URL || ''}/ml-report.html`} target="_blank" rel="noreferrer">View the full interactive ML report ↗</a>
+        {' '}Model accuracy, mistakes, the words the model relies on, and how the anomaly detector compares with an Isolation Forest.
+      </p>
 
       <h3>Headline sentiment model</h3>
       {status.error && <p role="alert">{status.error} <button onClick={status.retry}>Retry</button></p>}

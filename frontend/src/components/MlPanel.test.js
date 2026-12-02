@@ -29,6 +29,7 @@ test('explains how to train when no sentiment model is loaded and lists flagged 
   expect(row.textContent).toContain('AAPL');
   expect(row.textContent).toContain('price-jump');
   expect(container.querySelector('input')).toBeNull();
+  expect(container.querySelector('a.ml-report-link').getAttribute('href')).toBe('/ml-report.html');
 });
 
 test('shows model metrics and scores a typed headline', async () => {

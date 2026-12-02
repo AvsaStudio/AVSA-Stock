@@ -15,6 +15,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #f0a500; outline-offs
 .ml-panel h3 { font-size: 11px; letter-spacing: 1px; color: #8b9ab4; margin: 16px 0 6px; }
 .ml-panel code { color: #f0a500; }
 .ml-muted { color: #6c7a8d; }
+.ml-report-link { color: #f0a500; font-weight: 600; }
 .ml-try label { display: block; color: #8b9ab4; margin: 10px 0 4px; }
 .ml-try div { display: flex; gap: 8px; }
 .ml-try input { flex: 1; min-width: 0; background: #0a0e1a; border: 1px solid #2d3748; color: inherit; padding: 6px 8px; font-family: inherit; }

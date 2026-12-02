@@ -69,6 +69,12 @@ One HTML page with five interactive charts:
 4. Precision-recall curves for the anomaly detectors.
 5. A return-vs-volume scatter showing what the anomaly detector catches and misses.
 
+**Publish it on the website:** the dashboard's Analytics tab links to `/ml-report.html`, served by Netlify from `frontend/public/`. After retraining, refresh the published copy and push:
+
+```bash
+python ml/reports/make_report.py --out frontend/public/ml-report.html
+```
+
 It includes the live model plus any `ml/data/model-*.json` you trained with `--out`. Add `--csv ml/data/history.csv` to use real prices, or `--offline` to embed Plotly so it opens without internet. The generated HTML is git-ignored.
 
 ## 2. Evaluate the anomaly detector
