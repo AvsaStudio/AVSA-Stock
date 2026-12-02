@@ -11,10 +11,12 @@ import StreamPanel from './components/StreamPanel';
 import MlPanel from './components/MlPanel';
 import './styles.css';
 
+const REPORT_URL = `${process.env.PUBLIC_URL || ''}/report/`;
+
 export default function App() {
   const { prices, news, summary, connected, lastUpdate, error, source, simulated, newsError } = useWebSocket();
   const [selectedSymbol, setSelectedSymbol] = useState(null);
-  const [activeTab, setActiveTab] = useState('dashboard'); // dashboard | analytics
+  const [activeTab, setActiveTab] = useState('dashboard'); // dashboard | analytics | report
 
   return (
     <div style={styles.app}>
@@ -27,6 +29,7 @@ export default function App() {
       <div className="tab-bar" style={styles.tabBar}>
         <Tab label="DASHBOARD" active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} />
         <Tab label="ANALYTICS" active={activeTab === 'analytics'} onClick={() => setActiveTab('analytics')} />
+        <Tab label="REPORT" active={activeTab === 'report'} onClick={() => setActiveTab('report')} />
         <div style={styles.tabSpacer} />
         {selectedSymbol && (
           <button style={styles.clearBtn} onClick={() => setSelectedSymbol(null)}>
@@ -63,7 +66,17 @@ export default function App() {
         <div style={styles.analyticsView}>
           <AnalyticsPanel />
           {source === 'kafka' && <StreamPanel />}
-          <MlPanel onSelectSymbol={(symbol) => { setSelectedSymbol(symbol); setActiveTab('dashboard'); }} />
+          <MlPanel onSelectSymbol={(symbol) => { setSelectedSymbol(symbol); setActiveTab('dashboard'); }} onOpenReport={() => setActiveTab('report')} />
+        </div>
+      )}
+
+      {activeTab === 'report' && (
+        <div className="report-view">
+          <div className="report-bar">
+            <span>Interactive ML report · model accuracy, mistakes, learned words and anomaly-detector comparison</span>
+            <a href={REPORT_URL} target="_blank" rel="noreferrer">Open full screen ↗</a>
+          </div>
+          <iframe className="report-frame" src={REPORT_URL} title="AVSA Stock machine learning report" />
         </div>
       )}
 

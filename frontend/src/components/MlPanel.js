@@ -5,7 +5,7 @@ import { getJson } from '../api';
 const LABEL_COLOR = { positive: '#00d4a0', negative: '#ff4d4d', neutral: '#6c8ebf' };
 const pct = (value) => (Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : '—');
 
-export default function MlPanel({ onSelectSymbol }) {
+export default function MlPanel({ onSelectSymbol, onOpenReport }) {
   const status = useResource('/api/ml/status', 60000);
   const anomalies = useResource('/api/ml/anomalies', 15000);
   const model = status.data?.sentiment;
@@ -14,7 +14,7 @@ export default function MlPanel({ onSelectSymbol }) {
     <section className="stream-panel ml-panel" aria-label="Machine learning">
       <h2>MACHINE LEARNING</h2>
       <p className="ml-muted">
-        <a className="ml-report-link" href={`${process.env.PUBLIC_URL || ''}/ml-report.html`} target="_blank" rel="noreferrer">View the full interactive ML report ↗</a>
+        <a className="ml-report-link" href={`${process.env.PUBLIC_URL || ''}/report/`} onClick={(event) => { if (onOpenReport) { event.preventDefault(); onOpenReport(); } }}>View the full interactive report →</a>
         {' '}Model accuracy, mistakes, the words the model relies on, and how the anomaly detector compares with an Isolation Forest.
       </p>
 
